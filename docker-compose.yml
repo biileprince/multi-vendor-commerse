@@ -1,0 +1,161 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # PostgreSQL Database
+  # ============================================
+  db:
+    image: postgres:15-alpine
+    container_name: vendor_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vendor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vendor_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-vendor_marketplace}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db:/docker-entrypoint-initdb.d
+    ports:
+      - '5432:5432'
+    networks:
+      - internal_overlay
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-vendor}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # Redis (Session, Cache, Queue)
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: vendor_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - '6379:6379'
+    networks:
+      - internal_overlay
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # NestJS API Gateway
+  # ============================================
+  api:
+    build:
+      context: .
+      dockerfile: ./apps/api/Dockerfile
+      target: development
+    container_name: vendor_api
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vendor}:${POSTGRES_PASSWORD:-vendor_secret}@db:5432/${POSTGRES_DB:-vendor_marketplace}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY}
+      PAYSTACK_PUBLIC_KEY: ${PAYSTACK_PUBLIC_KEY}
+    volumes:
+      - ./apps/api:/app/apps/api
+      - ./libs:/app/libs
+      - ./prisma:/app/prisma
+      - /app/node_modules
+    ports:
+      - '3000:3000'
+    networks:
+      - internal_overlay
+      - external_bridge
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # Next.js Storefront (Customer App)
+  # ============================================
+  storefront:
+    build:
+      context: .
+      dockerfile: ./apps/storefront/Dockerfile
+      target: development
+    container_name: vendor_storefront
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      # Internal API URL for Server Components (Docker network)
+      INTERNAL_API_URL: http://api:3000
+      # Public API URL for client-side calls (browser)
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: ${PAYSTACK_PUBLIC_KEY}
+    volumes:
+      - ./apps/storefront:/app/apps/storefront
+      - ./libs:/app/libs
+      - /app/node_modules
+    ports:
+      - '3001:3001'
+    networks:
+      - internal_overlay
+      - external_bridge
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # ============================================
+  # Next.js Admin Dashboard (Vendor Portal)
+  # ============================================
+  admin:
+    build:
+      context: .
+      dockerfile: ./apps/admin/Dockerfile
+      target: development
+    container_name: vendor_admin
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      # Internal API URL for Server Components (Docker network)
+      INTERNAL_API_URL: http://api:3000
+      # Public API URL for client-side calls (browser)
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: ${PAYSTACK_PUBLIC_KEY}
+    volumes:
+      - ./apps/admin:/app/apps/admin
+      - ./libs:/app/libs
+      - /app/node_modules
+    ports:
+      - '3002:3002'
+    networks:
+      - internal_overlay
+      - external_bridge
+    depends_on:
+      - api
+    restart: unless-stopped
+
+# ============================================
+# Networks
+# ============================================
+networks:
+  # Internal network - database isolated, no internet access
+  internal_overlay:
+    driver: bridge
+    internal: true
+  # External network - API and frontends exposed
+  external_bridge:
+    driver: bridge
+
+# ============================================
+# Volumes
+# ============================================
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local

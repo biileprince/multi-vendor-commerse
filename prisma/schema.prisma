@@ -1,0 +1,348 @@
+// Multi-Vendor E-commerce Platform Schema
+// African Marketplace with Paystack Split Payments
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  ADMIN
+  VENDOR
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum SplitStatus {
+  PENDING
+  CONFIRMED
+  SETTLED
+  FAILED
+}
+
+enum TransactionStatus {
+  PENDING
+  ESCROW_HOLD
+  RELEASED
+  REFUNDED
+  DISPUTED
+}
+
+// ============================================
+// USER & VENDOR MODELS
+// ============================================
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String   // Bcrypt hash
+  firstName String?
+  lastName  String?
+  role      Role     @default(CUSTOMER)
+  
+  // Relations
+  vendorProfile Vendor?
+  orders        Order[]
+  addresses     Address[]
+  reviews       Review[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Vendor {
+  id           String  @id @default(uuid())
+  businessName String
+  storeSlug    String  @unique // For SEO: /shop/store-slug
+  description  String? @db.Text
+  logo         String?
+  banner       String?
+  isVerified   Boolean @default(false)
+  isActive     Boolean @default(true)
+  
+  // Paystack Integration Fields
+  paystackSubcode String?  // ACCT_... code for splits
+  settlementBank  String?  // Bank Code (e.g., "058")
+  accountNumber   String?
+  accountName     String?  // Resolved from Paystack
+  
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String       @unique
+  products    Product[]
+  orderSplits OrderSplit[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("vendors")
+}
+
+// ============================================
+// PRODUCT CATALOG
+// ============================================
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String?
+  image       String?
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String   @db.Text
+  price       Int      // Stored in minor units (kobo/cents)
+  comparePrice Int?    // Original price for discounts
+  currency    String   @default("NGN")
+  sku         String?
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  images      String[] // Array of image URLs
+  
+  // Product attributes (size, color, weight, etc.)
+  attributes  Json?
+  
+  // Categorization
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+  
+  // Vendor Relation
+  vendor   Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendorId String
+  
+  // Relations
+  orderItems OrderItem[]
+  reviews    Review[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([vendorId])
+  @@index([categoryId])
+  @@index([isActive, isFeatured])
+  @@map("products")
+}
+
+model Review {
+  id      String @id @default(uuid())
+  rating  Int    // 1-5
+  comment String @db.Text
+  
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, userId])
+  @@map("reviews")
+}
+
+// ============================================
+// ADDRESS (African Market Specifics)
+// ============================================
+
+model Address {
+  id            String  @id @default(uuid())
+  fullName      String
+  phoneNumber   String  // Critical for African delivery
+  streetAddress String
+  landmark      String? // "Opposite Chicken Republic"
+  city          String
+  state         String
+  postalCode    String? // Optional - not all areas use it
+  countryCode   String  // ISO code: NG, GH, KE
+  isDefault     Boolean @default(false)
+  
+  // GhanaPostGPS digital address support
+  digitalAddress String?
+  
+  // Geolocation for last-mile delivery
+  latitude  Float?
+  longitude Float?
+  
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  
+  orders Order[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ============================================
+// ORDER MANAGEMENT
+// ============================================
+
+model Order {
+  id          String      @id @default(uuid())
+  reference   String      @unique // Paystack Reference
+  totalAmount Int         // Total in minor units
+  currency    String      @default("NGN")
+  status      OrderStatus @default(PENDING)
+  
+  // Payment info
+  paymentMethod  String?
+  paymentChannel String?
+  paidAt         DateTime?
+  
+  // Shipping info
+  shippingCost Int     @default(0)
+  trackingCode String?
+  carrier      String?
+  
+  // Customer
+  customer   User   @relation(fields: [customerId], references: [id])
+  customerId String
+  
+  // Shipping Address
+  shippingAddress   Address @relation(fields: [shippingAddressId], references: [id])
+  shippingAddressId String
+  
+  // Relations
+  items  OrderItem[]
+  splits OrderSplit[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  quantity  Int
+  unitPrice Int    // Price at time of purchase (minor units)
+  totalPrice Int   // quantity * unitPrice
+  
+  // Snapshot of product details at purchase time
+  productName   String
+  productImage  String?
+  productSku    String?
+  
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String
+  
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// ============================================
+// PAYMENT SPLITS (Paystack Reconciliation)
+// ============================================
+
+model OrderSplit {
+  id          String      @id @default(uuid())
+  amount      Int         // Amount allocated to vendor (minor units)
+  platformFee Int         // Commission retained by platform
+  status      SplitStatus @default(PENDING)
+  
+  // Paystack transfer reference when payout is made
+  transferReference String?
+  transferCode      String?
+  settledAt         DateTime?
+  
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String
+  
+  vendor   Vendor @relation(fields: [vendorId], references: [id])
+  vendorId String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([vendorId])
+  @@index([status])
+  @@map("order_splits")
+}
+
+// ============================================
+// ESCROW TRANSACTIONS
+// ============================================
+
+model Transaction {
+  id           String            @id @default(uuid())
+  reference    String            @unique
+  amount       Int
+  currency     String            @default("NGN")
+  status       TransactionStatus @default(PENDING)
+  
+  // Breakdown
+  amountPaid   Int
+  platformFee  Int
+  vendorDue    Int
+  logisticsFee Int @default(0)
+  
+  // Dispute handling
+  disputeReason  String?
+  disputedAt     DateTime?
+  resolvedAt     DateTime?
+  
+  // Webhook data
+  paystackData Json?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("transactions")
+}
+
+// ============================================
+// WEBHOOK IDEMPOTENCY
+// ============================================
+
+model ProcessedWebhook {
+  id        String   @id @default(uuid())
+  reference String   @unique
+  event     String
+  processedAt DateTime @default(now())
+  
+  @@map("processed_webhooks")
+}

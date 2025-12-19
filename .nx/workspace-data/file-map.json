@@ -1,0 +1,290 @@
+{
+  "version": "6.0",
+  "nxVersion": "22.3.2",
+  "pathMappings": {
+    "@vendor/shared/dtos": [
+      "libs/shared/dtos/src/index.ts"
+    ],
+    "@vendor/shared/util-formatting": [
+      "libs/shared/util-formatting/src/index.ts"
+    ],
+    "@vendor/ui": [
+      "libs/ui/src/index.ts"
+    ]
+  },
+  "nxJsonPlugins": [
+    {
+      "name": "@nx/webpack/plugin",
+      "options": {
+        "buildTargetName": "build",
+        "serveTargetName": "serve",
+        "previewTargetName": "preview",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps",
+        "serveStaticTargetName": "serve-static"
+      }
+    },
+    {
+      "name": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "lint"
+      }
+    },
+    {
+      "name": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      }
+    },
+    {
+      "name": "@nx/next/plugin",
+      "options": {
+        "startTargetName": "start",
+        "buildTargetName": "build",
+        "devTargetName": "dev",
+        "serveStaticTargetName": "serve-static",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps"
+      }
+    }
+  ],
+  "fileMap": {
+    "projectFileMap": {
+      "api": [
+        {
+          "file": "apps/api/eslint.config.mjs",
+          "hash": "2624537849564014525"
+        },
+        {
+          "file": "apps/api/jest.config.cts",
+          "hash": "12275937276257766864"
+        },
+        {
+          "file": "apps/api/project.json",
+          "hash": "13051838185829487212"
+        },
+        {
+          "file": "apps/api/src/app/app.controller.spec.ts",
+          "hash": "7647647754668916054",
+          "deps": [
+            "npm:@nestjs/testing"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.controller.ts",
+          "hash": "15276891910009544695",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.module.ts",
+          "hash": "11673476679848632172",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/config"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.service.spec.ts",
+          "hash": "13111976464657524091",
+          "deps": [
+            "npm:@nestjs/testing"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.service.ts",
+          "hash": "9967902337593410053",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/api/src/main.ts",
+          "hash": "14244403322143362372",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/core"
+          ]
+        },
+        {
+          "file": "apps/api/tsconfig.app.json",
+          "hash": "4241502811899613286"
+        },
+        {
+          "file": "apps/api/tsconfig.json",
+          "hash": "3490524966360018312"
+        },
+        {
+          "file": "apps/api/tsconfig.spec.json",
+          "hash": "11011431583980985399"
+        },
+        {
+          "file": "apps/api/webpack.config.js",
+          "hash": "5823274778110364646",
+          "deps": [
+            "npm:@nx/webpack"
+          ]
+        }
+      ],
+      "storefront": [
+        {
+          "file": "apps/storefront/.swcrc",
+          "hash": "4532740859193830353"
+        },
+        {
+          "file": "apps/storefront/eslint.config.mjs",
+          "hash": "15601638297300652517",
+          "deps": [
+            "npm:@next/eslint-plugin-next",
+            "npm:@nx/eslint-plugin"
+          ]
+        },
+        {
+          "file": "apps/storefront/index.d.ts",
+          "hash": "5498222895072842432"
+        },
+        {
+          "file": "apps/storefront/jest.config.cts",
+          "hash": "15776220893333358185",
+          "deps": [
+            "npm:next"
+          ]
+        },
+        {
+          "file": "apps/storefront/next-env.d.ts",
+          "hash": "15584119625765151711"
+        },
+        {
+          "file": "apps/storefront/next.config.js",
+          "hash": "5443563404894739361",
+          "deps": [
+            "npm:@nx/next"
+          ]
+        },
+        {
+          "file": "apps/storefront/project.json",
+          "hash": "13086043547146389811"
+        },
+        {
+          "file": "apps/storefront/public/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/storefront/public/favicon.ico",
+          "hash": "9303420814833116677"
+        },
+        {
+          "file": "apps/storefront/specs/index.spec.tsx",
+          "hash": "2873936096691223229",
+          "deps": [
+            "npm:react",
+            "npm:@testing-library/react"
+          ]
+        },
+        {
+          "file": "apps/storefront/src/app/api/hello/route.ts",
+          "hash": "495073956729887886"
+        },
+        {
+          "file": "apps/storefront/src/app/global.css",
+          "hash": "5221762088766465567"
+        },
+        {
+          "file": "apps/storefront/src/app/layout.tsx",
+          "hash": "206475534785689687"
+        },
+        {
+          "file": "apps/storefront/src/app/page.module.css",
+          "hash": "4786619528779355986"
+        },
+        {
+          "file": "apps/storefront/src/app/page.tsx",
+          "hash": "12677261618518931316"
+        },
+        {
+          "file": "apps/storefront/tsconfig.json",
+          "hash": "9789459896886081991"
+        },
+        {
+          "file": "apps/storefront/tsconfig.spec.json",
+          "hash": "8888823876943519587"
+        }
+      ],
+      "vendor": [
+        {
+          "file": ".github/copilot-instructions.md",
+          "hash": "8582788135902857906"
+        },
+        {
+          "file": ".prettierignore",
+          "hash": "14688272390704683536"
+        },
+        {
+          "file": ".prettierrc",
+          "hash": "16267754514737964994"
+        },
+        {
+          "file": ".vscode/launch.json",
+          "hash": "11911801181309274062"
+        },
+        {
+          "file": ".vscode/mcp.json",
+          "hash": "13804513955984507092"
+        },
+        {
+          "file": "E-commerce MVP with Nx and Docker.md",
+          "hash": "7086988176939227764"
+        },
+        {
+          "file": "Multi-Vendor E-commerce Platform Brainstorm.md",
+          "hash": "1755469670381711896"
+        },
+        {
+          "file": "eslint.config.mjs",
+          "hash": "12926286793420397906",
+          "deps": [
+            "npm:@nx/eslint-plugin"
+          ]
+        },
+        {
+          "file": "jest.config.ts",
+          "hash": "6870352021923392442",
+          "deps": [
+            "npm:jest",
+            "npm:@nx/jest"
+          ]
+        },
+        {
+          "file": "jest.preset.js",
+          "hash": "9430166341120122740",
+          "deps": [
+            "npm:@nx/jest"
+          ]
+        },
+        {
+          "file": "nx.json",
+          "hash": "7488111482068910717"
+        },
+        {
+          "file": "package-lock.json",
+          "hash": "5034138944073550569"
+        },
+        {
+          "file": "package.json",
+          "hash": "2698536805643271386"
+        },
+        {
+          "file": "tsconfig.base.json",
+          "hash": "16936441711144470533"
+        }
+      ]
+    },
+    "nonProjectFiles": []
+  },
+  "externalNodesHash": "1899946827927157815"
+}
